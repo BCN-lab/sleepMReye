@@ -6,6 +6,7 @@ requires-python = ">=3.11,<3.12"
 dependencies = [
     "mne>=1.12.1",
     "mreyemove",
+    "neuromaps>=0.0.7",
     "neuropythy>=0.13.0",
     "suitpy>=2.0",
     "tvb-gdist>=2.9.2",

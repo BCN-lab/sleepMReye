@@ -1762,6 +1762,23 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/a5/c5/416e3f7c1130de7c64a7e8811a48b68e30beff8c4fd3e1b27a02bb065a6b/neuroimagingtools-1.1.5.tar.gz", hash = "sha256:22e05b8b3ce140380f1ce4f0e3c4da2b8d3e7d184cea2ca6c6fc195c653cd4af", size = 35970, upload-time = "2025-12-16T03:42:54.608Z" }
 
 [[package]]
+name = "neuromaps"
+version = "0.0.7"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "matplotlib" },
+    { name = "nibabel" },
+    { name = "nilearn" },
+    { name = "numpy" },
+    { name = "scikit-learn" },
+    { name = "scipy" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/d1/7e/d11453ea1d63e11cb4789a76571bfcd8f24d34e3a50cd95ae5c5fda90485/neuromaps-0.0.7.tar.gz", hash = "sha256:e0b8b426fd53963e61b9336738697d32abb82266c761b63b1b3a8408bce99c4d", size = 136832, upload-time = "2026-06-13T07:31:15.907Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/fd/c7/ab3d4797f751368f4c810b712d88ce711bc85af2e5cb0f6ea4390beb1ed9/neuromaps-0.0.7-py3-none-any.whl", hash = "sha256:8fa6e0f39e58fea6ef93b8ae07461d7fe3f7dcb10c64ef9ecc5aadf81c64d540", size = 126484, upload-time = "2026-06-13T07:31:14.732Z" },
+]
+
+[[package]]
 name = "neuropythy"
 version = "0.13.0"
 source = { registry = "https://pypi.org/simple" }
@@ -2682,6 +2699,7 @@ source = { editable = "." }
 dependencies = [
     { name = "mne" },
     { name = "mreyemove" },
+    { name = "neuromaps" },
     { name = "neuropythy" },
     { name = "suitpy" },
     { name = "tvb-gdist" },
@@ -2691,6 +2709,7 @@ dependencies = [
 requires-dist = [
     { name = "mne", specifier = ">=1.12.1" },
     { name = "mreyemove", git = "ssh://git@github.com/DeepMReye/MReyeMove.git?tag=v0.0.1" },
+    { name = "neuromaps", specifier = ">=0.0.7" },
     { name = "neuropythy", specifier = ">=0.13.0" },
     { name = "suitpy", specifier = ">=2.0" },
     { name = "tvb-gdist", specifier = ">=2.9.2" },
