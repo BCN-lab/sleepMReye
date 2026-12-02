@@ -24,6 +24,11 @@ mreyemove-glm \
  --io-kwarg load_eog=False # True for EOG runs ;)
 ```
 
+For the EOG analyses, first clean the EEG (gradient and ballistocardiogram artifacts) with
+`matlab/run_eegfmri_cleaning.m`, which needs MATLAB, EEGLAB (with the bva-io plugin) and the
+AMRI EEG-fMRI toolbox (Liu et al., 2012, NeuroImage 59, 2073–2087; GPL-3.0; not included here).
+Then extract the EOG signal with `sleepmreye-extract-eog`.
+
 The necessary model pipelines to run are (in order of paper figures):
 
 | Analysis                  | Design  (`--config`)             | Signal (`--desc_add`) | Needed for notebook |
@@ -38,3 +43,9 @@ The necessary model pipelines to run are (in order of paper figures):
 | Head Motion Control 2 Cer | `designs/conv_fd_sleep_cer.yml`  |                       | 5                   |
 | EOG                       | `designs/eog_sleep.yml`          | `clean`               | 6                   |
 | EOG Cerebellum            | `designs/eog_sleep_cer.yml`      | `clean`               | 6                   |
+
+## How to cite
+
+If you use this code, please cite:
+
+> Nudelman, Z. & Nau, M. (2026). Brain-wide gaze-dependent activity during eyes-closed rest and sleep. Preprint. https://doi.org/10.64898/2026.07.10.737751

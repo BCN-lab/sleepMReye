@@ -4,7 +4,9 @@ version = "0.1.0"
 requires-python = ">=3.11,<3.12"
 
 dependencies = [
+    "mne>=1.12.1",
     "mreyemove",
+    "suitpy>=2.0",
 ]
 
 authors = [
@@ -30,3 +32,6 @@ sleepmreye = "sleepmreye.sleep_mrio:SleepMRIO"
 [project.scripts]
 sleepmreye-fc-extract = "sleepmreye.extract_fc_matrices:cli_main"
 sleepmreye-extract-eog = "sleepmreye.extract_eog:cli_main"
+
+[tool.uv]
+override-dependencies = ["deepmreye==0.4"]
