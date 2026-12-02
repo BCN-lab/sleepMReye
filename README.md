@@ -44,6 +44,16 @@ The necessary model pipelines to run are (in order of paper figures):
 | EOG                       | `designs/eog_sleep.yml`          | `clean`               | 6                   |
 | EOG Cerebellum            | `designs/eog_sleep_cer.yml`      | `clean`               | 6                   |
 
+## Versions
+
+| Tag                | Code state                        |
+|--------------------|-----------------------------------|
+| `v1.0-submission`  | Initial manuscript submission     |
+
+In `v1.0-submission` the notebooks import through the repo folder (`from SleepMReye.sleepmreye...`),
+so run them with the folder that contains `sleepMReye/` on `PYTHONPATH`. Later versions import the
+installed `sleepmreye` package and need no path setup.
+
 ## How to cite
 
 If you use this code, please cite:
