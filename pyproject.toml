@@ -6,6 +6,7 @@ requires-python = ">=3.11,<3.12"
 dependencies = [
     "mne>=1.12.1",
     "mreyemove",
+    "neuropythy>=0.13.0",
     "suitpy>=2.0",
 ]
 
