@@ -8,6 +8,7 @@ dependencies = [
     "mreyemove",
     "neuropythy>=0.13.0",
     "suitpy>=2.0",
+    "tvb-gdist>=2.9.2",
 ]
 
 authors = [

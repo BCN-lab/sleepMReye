@@ -568,6 +568,28 @@ wheels = [
 ]
 
 [[package]]
+name = "cython"
+version = "3.3.2"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/98/de/dff7f5fcfd06a947b16bbd66568e3e8f291cd9a17c35fd04b43b5a7ad3bf/cython-3.3.2.tar.gz", hash = "sha256:e789d9fd939b74fb8c572fc2b689e3b14bd141ba95243693a546064c8179a1d3", size = 3741343, upload-time = "2026-11-25T05:44:55.667Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/6f/4d/9807dfbea9403442fad8e395401193383fe4b18083e5c800766b4d409bd5/cython-3.3.2-cp311-cp311-macosx_11_0_arm64.whl", hash = "sha256:ebdd98653e2a64e7d6ff5abaa526dce94a1ec99e033174eba84151f477640db6", size = 3133847, upload-time = "2026-11-25T05:45:29.406Z" },
+    { url = "https://files.pythonhosted.org/packages/84/2e/5ff587f2cbe1129209c6dd42f4758f0fb80e20b801806c5146285854899c/cython-3.3.2-cp311-cp311-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:9bb14b1d8bffad0b0f76e246a63f387a281118005915ab89f47b9f62396190d7", size = 3349734, upload-time = "2026-11-25T05:45:31.407Z" },
+    { url = "https://files.pythonhosted.org/packages/fc/c2/097ed36b207497e0a870faae403bc7741433ee8fff027e1bd57f7a921f7c/cython-3.3.2-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:835fb36d75736f24792e4c056772dd920b037f0015cf7a618badcc1c8f52816c", size = 3482201, upload-time = "2026-11-25T05:45:33.581Z" },
+    { url = "https://files.pythonhosted.org/packages/65/b5/ff98e8f2ce560a51ae11fd777f858e1f7db10e1b99fd72e573409f7f312b/cython-3.3.2-cp311-cp311-win_amd64.whl", hash = "sha256:b553d3ad24c9fdb5f62c0d34eb4224bf0c7e349ce76b48a8295e6e6b1ffaeac2", size = 2864994, upload-time = "2026-11-25T05:45:35.19Z" },
+    { url = "https://files.pythonhosted.org/packages/2d/49/9400763536e52fd2b4c11f39e74e1dd0565750bbf54bd20414c495afd027/cython-3.3.2-cp39-abi3-macosx_10_9_x86_64.whl", hash = "sha256:77f7eb2b1615ff1c6504c7a9986130910c0064ac5f46a6be29cee9910ce7a8e0", size = 2982053, upload-time = "2026-11-25T05:46:06.1Z" },
+    { url = "https://files.pythonhosted.org/packages/ac/19/a8766fa9a4f072101d0cdf735c314e87af0ae95fd159b4cdf25d4977c2fb/cython-3.3.2-cp39-abi3-manylinux1_i686.manylinux_2_28_i686.manylinux_2_5_i686.whl", hash = "sha256:aaa520548f0c6186fb4b40c4899efe65e298dc2deab023e43aeb871f2ab21edc", size = 3144298, upload-time = "2026-11-25T05:46:07.813Z" },
+    { url = "https://files.pythonhosted.org/packages/3e/4f/b27847bd80d67dfb7c2771d6b21b2b1f0ba74ff22b9ef78047541ec99df1/cython-3.3.2-cp39-abi3-manylinux2014_armv7l.manylinux_2_17_armv7l.manylinux_2_31_armv7l.whl", hash = "sha256:6fe8f608e8a1949715e59ebe44fb88f493ded20403ac1c5ed50753247cd759ba", size = 2899006, upload-time = "2026-11-25T05:46:09.385Z" },
+    { url = "https://files.pythonhosted.org/packages/f9/61/34e15d2bbe7dfbcdbbd4a4128b86141c52be95e2e64e74a37679113b9c5b/cython-3.3.2-cp39-abi3-musllinux_1_2_aarch64.whl", hash = "sha256:5a67eaeba88ca5674e23160b4fb884e9fb8766e8c38c979c0522707be0bd0246", size = 2885359, upload-time = "2026-11-25T05:46:10.957Z" },
+    { url = "https://files.pythonhosted.org/packages/66/c1/3fb493680a04ea8be687431f17bd5d334a3d0de76776a98129cf79a88d5c/cython-3.3.2-cp39-abi3-musllinux_1_2_armv7l.whl", hash = "sha256:70b42d46b4a63da7c78538ec9b97374813b4967817eece5112c0f62e538e3fd3", size = 2842319, upload-time = "2026-11-25T05:46:12.901Z" },
+    { url = "https://files.pythonhosted.org/packages/a0/31/f1ad994790feeeaab853a1d7b95d1071f38336d04dc9aea44c700199315a/cython-3.3.2-cp39-abi3-musllinux_1_2_i686.whl", hash = "sha256:f407195e0e87193ba9d79b5155ae6f02714ae5dc625f6d622ea8427705ac4517", size = 3163172, upload-time = "2026-11-25T05:46:14.449Z" },
+    { url = "https://files.pythonhosted.org/packages/f1/68/7c494405bb4972031a7131d543b1daa6659069f60e1b6b04e9196cc42adc/cython-3.3.2-cp39-abi3-musllinux_1_2_x86_64.whl", hash = "sha256:e5f298e45245c07d3094962a1cc77be9cb34b1efeefbaaae7ad659f83145b3ed", size = 3051646, upload-time = "2026-11-25T05:46:16.414Z" },
+    { url = "https://files.pythonhosted.org/packages/62/00/201cb8be3ff233dcb855812a39d52c9035f950626bd4d57a9dec1e5bf3b9/cython-3.3.2-cp39-abi3-win32.whl", hash = "sha256:50d897bf566eed97f3a24328bc8aba8881a80a885eb98e313c496a2a1538904e", size = 2548951, upload-time = "2026-11-25T05:46:17.871Z" },
+    { url = "https://files.pythonhosted.org/packages/1d/a5/dd56265af26da1c92cf8203a3d34dbcc6d4fd41171da3b123a126157a4a2/cython-3.3.2-cp39-abi3-win_arm64.whl", hash = "sha256:5e7e8d959ad262d1cda9e4a43b19cfc8c84b78830cf39d8a402e985dd9e7b5e5", size = 2606612, upload-time = "2026-11-25T05:46:19.394Z" },
+    { url = "https://files.pythonhosted.org/packages/27/c1/b51acd1bb1f807c6a8b7ac3b2f1cd9b65bdea8a54daa4423e4bd4060c66d/cython-3.3.2-py3-none-any.whl", hash = "sha256:93ebae3f7d1cd0ce5e49cdc8df2e83c54596fe2f1971767738efb78f43e4032b", size = 1350368, upload-time = "2026-11-25T05:44:53.202Z" },
+]
+
+[[package]]
 name = "debugpy"
 version = "1.8.22"
 source = { registry = "https://pypi.org/simple" }
@@ -2662,6 +2684,7 @@ dependencies = [
     { name = "mreyemove" },
     { name = "neuropythy" },
     { name = "suitpy" },
+    { name = "tvb-gdist" },
 ]
 
 [package.metadata]
@@ -2670,6 +2693,7 @@ requires-dist = [
     { name = "mreyemove", git = "ssh://git@github.com/DeepMReye/MReyeMove.git?tag=v0.0.1" },
     { name = "neuropythy", specifier = ">=0.13.0" },
     { name = "suitpy", specifier = ">=2.0" },
+    { name = "tvb-gdist", specifier = ">=2.9.2" },
 ]
 
 [[package]]
@@ -2916,6 +2940,23 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/d6/90/9f1952ff8d95ed1068792304a50618f8fa126d4837647ec3e7381d833556/traits-7.2.0-cp311-cp311-musllinux_1_2_x86_64.whl", hash = "sha256:f7ec826bcdf318718537dcb91538d818717df231fecdb8f4f0fb7e3e928ba459", size = 5128178, upload-time = "2026-09-22T08:04:39.867Z" },
     { url = "https://files.pythonhosted.org/packages/ea/2e/81ccbc68a66bd636a4dd254d7b29a57f6a8d40b4005b9efc409232f227cb/traits-7.2.0-cp311-cp311-win32.whl", hash = "sha256:67fcd879c2d2d068060baa6004f165d2336720b9deb8845cb588ee083e07de9d", size = 5033927, upload-time = "2026-09-22T08:04:41.696Z" },
     { url = "https://files.pythonhosted.org/packages/28/f0/182082ff94a24bf1385cd05f5aae13fdb82f1d85b1fa9378b8d20348fdb5/traits-7.2.0-cp311-cp311-win_amd64.whl", hash = "sha256:c369aac49f5d0a04fbd0f76082781995fd53b1a99ae0e3f1d621d371912e0db5", size = 5036560, upload-time = "2026-09-22T08:04:43.848Z" },
+]
+
+[[package]]
+name = "tvb-gdist"
+version = "2.9.2"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "cython" },
+    { name = "numpy" },
+    { name = "scipy" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/0d/2d/f477ec8611b82a4fa1620cb429c89814e3eeb9a8554546dc25da5a09f3c5/tvb_gdist-2.9.2.tar.gz", hash = "sha256:9f8843d4fd4a945979e3f26a87da895022d45145775228fa706a43caa8965df8", size = 141919, upload-time = "2025-03-19T12:55:45.209Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/c9/66/79c6bd6e640818b4b146966e8ac1a332945f05f16ad348d5cab69f2c2ad8/tvb_gdist-2.9.2-cp311-cp311-macosx_10_9_x86_64.whl", hash = "sha256:4d1b579a32cd1be12bea581c1c1ed30aedda6f40cd42f2df1e7556d121730db9", size = 104604, upload-time = "2025-03-19T12:55:14.993Z" },
+    { url = "https://files.pythonhosted.org/packages/df/ab/0340dd2a62e4f1466c68e861a79b7b481a99576bf0754d1852a70f0ee380/tvb_gdist-2.9.2-cp311-cp311-macosx_11_0_arm64.whl", hash = "sha256:0ccc40144ebb5c455dbf4a9aa7375ecf1769e9d215a2d9fc9434fda514e30329", size = 99331, upload-time = "2025-03-19T12:55:16.417Z" },
+    { url = "https://files.pythonhosted.org/packages/ef/4b/7c810a0877d2dcb34b2624e97894bde7e4557a83d0527326d9ab91d8210f/tvb_gdist-2.9.2-cp311-cp311-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:2e0ff9921349b25bac7ea09b72c63f0f5941ca9767ff2d759658db0f630ccf00", size = 809022, upload-time = "2025-03-19T12:55:17.562Z" },
+    { url = "https://files.pythonhosted.org/packages/70/83/4ee6d1ea842b66c1d58488910a82f48b5b8e17f3335785573bce72fbc703/tvb_gdist-2.9.2-cp311-cp311-win_amd64.whl", hash = "sha256:d9e43674ae68ca62088b326ca0daf51164cfddde7ccfe68c86d8a15d374e812d", size = 97072, upload-time = "2025-03-19T12:55:18.625Z" },
 ]
 
 [[package]]
