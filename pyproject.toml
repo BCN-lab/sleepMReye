@@ -8,6 +8,7 @@ dependencies = [
     "mreyemove",
     "neuromaps>=0.0.7",
     "neuropythy>=0.13.0",
+    "psychopy>=2026.2.5",
     "suitpy>=2.0",
     "tvb-gdist>=2.9.2",
 ]
