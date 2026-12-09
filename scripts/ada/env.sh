@@ -6,7 +6,7 @@ BIDS=$ROOT/processed_data
 DERIV=$BIDS/derivatives/mreyemove
 REPO_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 DESIGNS=$REPO_DIR/sleepmreye/designs
-LOGS=$ROOT/analysis/logs/glm_rerun
+LOGS=${SLEEPMREYE_LOGS:-$HOME/sleepmreye/logs/glm_rerun}
 NJOBS=${SLURM_CPUS_PER_TASK:-8}
 
 # Add --data-dir <path> here if the fMRIPrep outputs are not under $BIDS/sub-*/func
