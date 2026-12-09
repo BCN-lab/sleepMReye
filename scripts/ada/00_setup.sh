@@ -15,4 +15,5 @@ find -L "$BIDS/sourcedata" -name 'sub-*.tsv' | head -5
 touch "$LOGS/.rerun_start"
 echo "Repo: $REPO_DIR"
 echo "BIDS root: $BIDS"
-ls -d "$BIDS"/sub-*/func | head -3
+echo "fMRIPrep: $FMRIPREP"
+ls -d "$FMRIPREP"/sub-*/func | head -3

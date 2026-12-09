@@ -4,13 +4,14 @@
 ROOT=${SLEEPMREYE_ROOT:-/research/FGB-COGPSY-BCNeuro/SleepMReye}
 BIDS=$ROOT/processed_data
 DERIV=$BIDS/derivatives/mreyemove
+FMRIPREP=$BIDS/derivatives/fmriprep
 REPO_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 DESIGNS=$REPO_DIR/sleepmreye/designs
 LOGS=${SLEEPMREYE_LOGS:-$HOME/sleepmreye/logs/glm_rerun}
 NJOBS=${SLURM_CPUS_PER_TASK:-8}
 
-# Add --data-dir <path> here if the fMRIPrep outputs are not under $BIDS/sub-*/func
-COMMON=(--bids-root "$BIDS" --task sleep --tr=2.1 --mrio sleepmreye)
+# BOLD, confounds and anat come from --data-dir; outputs go to $BIDS/derivatives/mreyemove
+COMMON=(--bids-root "$BIDS" --data-dir "$FMRIPREP" --task sleep --tr=2.1 --mrio sleepmreye)
 
 mkdir -p "$LOGS"
 cd "$REPO_DIR"
