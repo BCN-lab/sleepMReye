@@ -15,10 +15,10 @@ NJOBS=${SLURM_CPUS_PER_TASK:-8}
 COMMON=(--bids-root "$BIDS" --data-dir "$FMRIPREP" --task sleep --tr=2.1 --mrio sleepmreye)
 
 # FSL's env goes LAST on PATH: put first, its own Python shadows the uv venv's.
-FSL_ENV=${FSL_ENV:-fsl}
-export PATH="${PATH}:$(conda info --base)/envs/${FSL_ENV}/bin"
+# FSL for the group level: flameo and Text2Vest.
+module load fsl/6.0.5.2
 if ! command -v flameo >/dev/null || ! command -v Text2Vest >/dev/null; then
-    echo "ERROR: flameo or Text2Vest not found in the '${FSL_ENV}' conda env." >&2
+    echo "ERROR: flameo or Text2Vest not found after 'module load fsl/6.0.5.2'." >&2
     exit 1
 fi
 
