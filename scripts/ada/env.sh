@@ -7,7 +7,7 @@ DERIV=$BIDS/derivatives/mreyemove
 FMRIPREP=$BIDS/derivatives/fmriprep
 REPO_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 DESIGNS=$REPO_DIR/sleepmreye/designs
-LOGS=${SLEEPMREYE_LOGS:-$HOME/sleepmreye/logs/glm_rerun}
+LOGS=${SLEEPMREYE_LOGS:-$HOME/sleepMReye/logs/glm_rerun}
 NJOBS=${SLURM_CPUS_PER_TASK:-8}
 
 # BOLD, confounds and anat come from --data-dir; outputs go to $BIDS/derivatives/mreyemove
