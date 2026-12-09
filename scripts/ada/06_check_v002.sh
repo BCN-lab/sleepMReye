@@ -12,11 +12,10 @@ fi
 uv sync
 
 signal_dir=$DERIV/sub-$1/func/eye_move
-backup_dir=$LOGS/eye_move_v001_sub-$1
+backup_dir=$DERIV/sub-$1/func/eye_move_v001_backup
 cp -r "$signal_dir" "$backup_dir"
 
-uv run mreyemove-signal construct --clean --subjects "$1" "${COMMON[@]}" --io-kwarg load_eog=False \
-    > "$LOGS/signal_clean_v002_sub-$1.log" 2>&1
+uv run mreyemove-signal construct --clean --subjects "$1" "${COMMON[@]}" --io-kwarg load_eog=False
 
 uv run python -c "
 import sys

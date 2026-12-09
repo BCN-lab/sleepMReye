@@ -4,5 +4,4 @@
 set -euo pipefail
 source "$(dirname "$0")/env.sh"
 
-uv run sleepmreye-extract-eog --aggregator mean --eeg-derivatives "$1" "${COMMON[@]}" \
-    > "$LOGS/eog.log" 2>&1
+uv run sleepmreye-extract-eog --aggregator mean --eeg-derivatives "$1" "${COMMON[@]}"

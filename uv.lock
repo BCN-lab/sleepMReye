@@ -1902,8 +1902,8 @@ wheels = [
 
 [[package]]
 name = "mreyemove"
-version = "0.0.1"
-source = { git = "ssh://git@github.com/DeepMReye/MReyeMove.git?tag=v0.0.1#5e87919c759a3c519cb5204daa78da60f91c4de3" }
+version = "0.0.2"
+source = { git = "ssh://git@github.com/DeepMReye/MReyeMove.git?tag=v0.0.2#9587a31cf83371826dec7b578079989f6789aef0" }
 dependencies = [
     { name = "deepmreye" },
     { name = "fastparquet" },
@@ -5804,7 +5804,7 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "mne", specifier = ">=1.12.1" },
-    { name = "mreyemove", git = "ssh://git@github.com/DeepMReye/MReyeMove.git?tag=v0.0.1" },
+    { name = "mreyemove", git = "ssh://git@github.com/DeepMReye/MReyeMove.git?tag=v0.0.2" },
     { name = "neuromaps", specifier = ">=0.0.7" },
     { name = "neuropythy", specifier = ">=0.13.0" },
     { name = "psychopy", specifier = ">=2026.2.5" },

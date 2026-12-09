@@ -3,5 +3,4 @@
 set -euo pipefail
 source "$(dirname "$0")/env.sh"
 
-uv run mreyemove-preprocess default "${COMMON[@]}" --no-load-signal --io-kwarg load_eog=False \
-    > "$LOGS/preprocess.log" 2>&1
+uv run mreyemove-preprocess default "${COMMON[@]}" --no-load-signal --io-kwarg load_eog=False

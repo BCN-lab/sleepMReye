@@ -11,7 +11,7 @@ for directory in "$DERIV"/group/func/glm_brain/*/; do
 done | sort -k2
 
 echo "== Files written outside derivatives/mreyemove (expect none)"
-find "$BIDS" -newer "$LOGS/.rerun_start" -type f -not -path "*/derivatives/mreyemove/*" | head
+find "$BIDS" -newer "$RERUN_MARKER" -type f -not -path "*/derivatives/mreyemove/*" | head
 
 echo "== sub-11 NREM2 subject maps (expect none)"
 ls "$DERIV/sub-11/func/glm_brain" | grep -E "contrast-mreyemove_(2|1-mreyemove_2|W-mreyemove_2)-" || true

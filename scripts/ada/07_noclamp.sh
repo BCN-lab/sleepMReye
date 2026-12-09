@@ -10,8 +10,7 @@ if ! grep -q 'tag = "v0.0.2"' "$REPO_DIR/pyproject.toml"; then
 fi
 uv sync
 
-uv run mreyemove-signal construct --clean --no-clamp "${COMMON[@]}" --io-kwarg load_eog=False \
-    > "$LOGS/signal_clean-noclamp.log" 2>&1
+uv run mreyemove-signal construct --clean --no-clamp "${COMMON[@]}" --io-kwarg load_eog=False
 
 run_glm default original_sleep.yml clean-noclamp False
 run_glm default original_sleep_cer.yml clean-noclamp False

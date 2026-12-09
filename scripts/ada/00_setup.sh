@@ -12,7 +12,7 @@ fi
 echo "Staging files found: $(find -L "$BIDS/sourcedata" -name 'sub-*.tsv' | wc -l)"
 find -L "$BIDS/sourcedata" -name 'sub-*.tsv' | head -5
 
-touch "$LOGS/.rerun_start"
+touch "$RERUN_MARKER"
 echo "Repo: $REPO_DIR"
 echo "BIDS root: $BIDS"
 echo "fMRIPrep: $FMRIPREP"

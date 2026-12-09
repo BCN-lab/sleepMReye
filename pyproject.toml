@@ -22,7 +22,7 @@ requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
 
 [tool.uv.sources]
-mreyemove = { git = "ssh://git@github.com/DeepMReye/MReyeMove.git", tag = "v0.0.1" }
+mreyemove = { git = "ssh://git@github.com/DeepMReye/MReyeMove.git", tag = "v0.0.2" }
 
 [tool.setuptools.packages.find]
 include = ["sleepmreye*"]
