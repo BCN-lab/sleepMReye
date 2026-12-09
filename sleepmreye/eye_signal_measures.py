@@ -6,7 +6,7 @@ from enum import StrEnum
 import numpy as np
 import pandas as pd
 from joblib import Parallel, delayed
-from scipy.stats import wasserstein_distance, wilcoxon
+from scipy.stats import median_abs_deviation, wasserstein_distance, wilcoxon
 
 from sleepmreye.sleep_mrio import SleepMRIO
 
@@ -22,12 +22,15 @@ MAD_STATES = ("W", "1", "2")
 class Measure(StrEnum):
     WASSERSTEIN = "wasserstein"
     MEDIAN = "median"
-    FRACTION_BEYOND_MAD = "fraction_beyond_mad"
+    MAD = "mad"
+    FRACTION_ABOVE_MAD = "fraction_above_mad"
     EVENT_RATE = "event_rate"
     EVENT_DURATION = "event_duration"
 
 
-def volume_table(mrio: SleepMRIO, signal_columns: list[str]) -> pd.DataFrame:
+def volume_table(
+    mrio: SleepMRIO, signal_columns: list[str], confound_names: list[str] | None = None
+) -> pd.DataFrame:
     """
     One row per volume of every included run, for caching.
 
@@ -37,16 +40,27 @@ def volume_table(mrio: SleepMRIO, signal_columns: list[str]) -> pd.DataFrame:
         Dataset with events loaded.
     signal_columns : list of str
         Per-volume signals to keep, e.g. ``["mreyemove"]`` or ``["mreyemove", "eog"]``.
+    confound_names : list of str or None
+        fMRIPrep confounds to add, trimmed like the events.
 
     Returns
     -------
     pd.DataFrame
-        Subject, run, TR, state label, the boolean state masks and the signals.
+        Subject, run, TR, state label, the boolean state masks, the signals and confounds.
     """
-    run_dfs = [
-        run_df[VOLUME_COLUMNS + signal_columns]
-        for _, _, run_df in mrio.iter_run_events(run_exclusion=True)
-    ]
+    run_dfs = []
+    for subject, run, run_df in mrio.iter_run_events(run_exclusion=True):
+        run_volumes = run_df[VOLUME_COLUMNS + signal_columns].reset_index(drop=True)
+        if confound_names is not None:
+            confounds = mrio.load_confounds(
+                subject=subject, run=run, confound_names=confound_names
+            ).reset_index(drop=True)
+            if len(confounds) != len(run_volumes):
+                raise ValueError(
+                    f"sub-{subject} run-{run}: {len(confounds)} confound rows, {len(run_volumes)} volumes"
+                )
+            run_volumes = pd.concat([run_volumes, confounds], axis=1)
+        run_dfs.append(run_volumes)
     return pd.concat(run_dfs, ignore_index=True)
 
 
@@ -133,7 +147,7 @@ def subject_mad(blocks: list[Block], states: tuple[str, ...] = MAD_STATES) -> fl
     float
     """
     pooled = np.concatenate([block for block, label in blocks if label in states])
-    return float(np.median(np.abs(pooled - np.median(pooled))))
+    return float(median_abs_deviation(pooled))
 
 
 def signal_summary(
@@ -174,11 +188,11 @@ def signal_summary(
     return pd.DataFrame(rows)
 
 
-def fraction_beyond_mad(
+def fraction_above_mad(
     state_blocks: list[np.ndarray], mad: float, n_mads: float
 ) -> float:
     """
-    Fraction of a state's volumes more than ``n_mads`` MADs from the state's median.
+    Fraction of a state's volumes more than ``n_mads`` MADs above the state's median.
 
     Parameters
     ----------
@@ -192,8 +206,46 @@ def fraction_beyond_mad(
     float
     """
     values = np.concatenate(state_blocks)
-    deviation = np.abs(values - np.median(values))
-    return float(np.mean(deviation > n_mads * mad))
+    return float(np.mean(values - np.median(values) > n_mads * mad))
+
+
+def envelope(block: np.ndarray, window: int) -> np.ndarray:
+    """
+    Centred rolling mean of one block, as in PsEYEchedelic; partial windows at the block edges.
+
+    Parameters
+    ----------
+    block : np.ndarray
+    window : int
+        Window length in volumes.
+
+    Returns
+    -------
+    np.ndarray
+    """
+    return (
+        pd.Series(block)
+        .rolling(window, center=True, min_periods=window // 2 + 1)
+        .mean()
+        .to_numpy()
+    )
+
+
+def envelope_blocks(blocks: list[Block], window: int) -> list[Block]:
+    """
+    Envelope of each block, computed within blocks so states and runs never mix.
+
+    Parameters
+    ----------
+    blocks : list of (np.ndarray, str)
+    window : int
+        Window length in volumes.
+
+    Returns
+    -------
+    list of (np.ndarray, str)
+    """
+    return [(envelope(block=block, window=window), label) for block, label in blocks]
 
 
 def detect_events(block: np.ndarray, threshold: float) -> list[tuple[int, bool]]:
@@ -273,6 +325,73 @@ def event_duration(
     return float(np.mean(lengths) * tr)
 
 
+def time_shuffled_event_duration(
+    state_blocks: list[np.ndarray],
+    mad: float,
+    n_mads: float,
+    tr: float,
+    n_shuffles: int,
+    rng: np.random.Generator,
+) -> float:
+    """
+    Mean `event_duration` after shuffling volumes within each block.
+
+    Keeps the state's distribution and block lengths but removes temporal order, so it is the
+    duration expected from the state's spread alone.
+
+    Parameters
+    ----------
+    state_blocks : list of np.ndarray
+    mad : float
+        The participant's MAD (`subject_mad`).
+    n_mads : float
+    tr : float
+    n_shuffles : int
+    rng : np.random.Generator
+
+    Returns
+    -------
+    float
+        NaN if no shuffle has a complete event.
+    """
+    shuffled_durations = []
+    for _ in range(n_shuffles):
+        shuffled_blocks = [rng.permutation(block) for block in state_blocks]
+        shuffled_durations.append(
+            event_duration(state_blocks=shuffled_blocks, mad=mad, n_mads=n_mads, tr=tr)
+        )
+    if np.all(np.isnan(shuffled_durations)):
+        return np.nan
+    return float(np.nanmean(shuffled_durations))
+
+
+def state_autocorrelation(state_blocks: list[np.ndarray], lag: int) -> float:
+    """
+    Autocorrelation at ``lag`` volumes around the state's median, pooled over blocks.
+
+    Pairs never span two blocks.
+
+    Parameters
+    ----------
+    state_blocks : list of np.ndarray
+    lag : int
+
+    Returns
+    -------
+    float
+    """
+    centred_blocks = [
+        block - np.median(np.concatenate(state_blocks)) for block in state_blocks
+    ]
+    lagged_products = sum(
+        np.sum(block[:-lag] * block[lag:])
+        for block in centred_blocks
+        if len(block) > lag
+    )
+    squares = sum(np.sum(block**2) for block in centred_blocks)
+    return float(lagged_products / squares)
+
+
 def permute_labels(blocks: list[Block], rng: np.random.Generator) -> list[Block]:
     labels = [label for _, label in blocks]
     rng.shuffle(labels)
@@ -319,10 +438,14 @@ def compute_statistic(
         return np.median(np.concatenate(first_blocks)) - np.median(
             np.concatenate(second_blocks)
         )
-    elif measure == Measure.FRACTION_BEYOND_MAD:
-        return fraction_beyond_mad(
+    elif measure == Measure.MAD:
+        return median_abs_deviation(
+            np.concatenate(first_blocks)
+        ) - median_abs_deviation(np.concatenate(second_blocks))
+    elif measure == Measure.FRACTION_ABOVE_MAD:
+        return fraction_above_mad(
             state_blocks=first_blocks, mad=mad, n_mads=n_mads
-        ) - fraction_beyond_mad(state_blocks=second_blocks, mad=mad, n_mads=n_mads)
+        ) - fraction_above_mad(state_blocks=second_blocks, mad=mad, n_mads=n_mads)
     elif measure == Measure.EVENT_RATE:
         return event_rate(
             state_blocks=first_blocks, mad=mad, n_mads=n_mads, tr=tr
