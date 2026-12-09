@@ -24,6 +24,10 @@ mreyemove-glm \
  --io-kwarg load_eog=False # True for EOG runs ;)
 ```
 
+The group level needs [FSL](https://fsl.fmrib.ox.ac.uk/fsl/docs/) (`flameo`, `Text2Vest`) on `PATH`
+and `FSLDIR` set (the ROI tests read its atlases). Put FSL after the Python environment on `PATH`,
+so FSL's own Python does not shadow it.
+
 For the EOG analyses, first clean the EEG (gradient and ballistocardiogram artifacts) with
 `matlab/run_eegfmri_cleaning.m`, which needs MATLAB, EEGLAB (with the bva-io plugin) and the
 AMRI EEG-fMRI toolbox (Liu et al., 2012, NeuroImage 59, 2073–2087; GPL-3.0; not included here).

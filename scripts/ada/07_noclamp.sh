@@ -3,5 +3,5 @@
 set -euo pipefail
 source "$(dirname "$0")/env.sh"
 
-run_glm default original_sleep.yml clean-noclamp False
+run_glm default original.yml clean-noclamp False
 run_glm default original_sleep_cer.yml clean-noclamp False
