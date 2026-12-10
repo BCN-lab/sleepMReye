@@ -14,8 +14,9 @@ fi
 
 case "$1" in
     first)
-        run_glm default original.yml clean False
-        run_glm default original_sleep_cer.yml clean-noclamp False
+        run_glm default original_sleep.yml clean-noclamp False
+        run_glm default original_sleep.yml clean False
+#        run_glm default original_sleep_cer.yml clean-noclamp False
 
         ;;
     rest)
