@@ -14,25 +14,25 @@ fi
 
 case "$1" in
     first)
-        run_glm default original_sleep.yml clean-noclamp False
-        run_glm default original_sleep.yml clean False
-#        run_glm default original_sleep_cer.yml clean-noclamp False
+        run_glm_and_plot default original_sleep.yml clean-noclamp False plot-second-level
+        run_glm_and_plot default original_sleep.yml clean False plot-second-level
+#        run_glm_and_plot default original_sleep_cer.yml clean-noclamp False plot-second-level-cerebellum
 
         ;;
     rest)
-        run_glm "$COMMAND" original_sleep_cer.yml clean False
-        run_glm "$COMMAND" original.yml clean False
-        run_glm "$COMMAND" original_cer.yml clean False
-        run_glm "$COMMAND" original_sleep.yml "" False
-        run_glm "$COMMAND" original_sleep_cer.yml "" False
-        run_glm "$COMMAND" conv_fd_sleep.yml "" False
-        run_glm "$COMMAND" conv_fd_sleep_cer.yml "" False
-        run_glm "$COMMAND" eog_sleep.yml clean True
-        run_glm "$COMMAND" eog_sleep_cer.yml clean True
+        run_glm_and_plot "$COMMAND" original_sleep_cer.yml clean False plot-second-level-cerebellum
+        run_glm_and_plot "$COMMAND" original.yml clean False plot-second-level
+        run_glm_and_plot "$COMMAND" original_cer.yml clean False plot-second-level-cerebellum
+        run_glm_and_plot "$COMMAND" original_sleep.yml "" False plot-second-level
+        run_glm_and_plot "$COMMAND" original_sleep_cer.yml "" False plot-second-level-cerebellum
+        run_glm_and_plot "$COMMAND" conv_fd_sleep.yml "" False plot-second-level
+        run_glm_and_plot "$COMMAND" conv_fd_sleep_cer.yml "" False plot-second-level-cerebellum
+        run_glm_and_plot "$COMMAND" eog_sleep.yml clean True plot-second-level
+        run_glm_and_plot "$COMMAND" eog_sleep_cer.yml clean True plot-second-level-cerebellum
 
-#        run_glm roi-lme original_sleep_atlas.yml clean False
+        run_glm roi-lme original_sleep_atlas.yml clean False
 #        run_glm roi-lme original_sleep_atlas_eccen.yml clean False
-#        run_glm roi-lme original_atlas.yml clean False
+        run_glm roi-lme original_atlas.yml clean False
 #        run_glm roi-lme original_atlas_eccen.yml clean False
         ;;
     *)

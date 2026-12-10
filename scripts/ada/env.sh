@@ -35,3 +35,10 @@ run_glm() {    # $1 command, $2 config, $3 desc-add ("" = unclean signal), $4 lo
         ${3:+--desc-add "$3"} \
         --io-kwarg load_eog="$4"
 }
+
+run_glm_and_plot() {    # run_glm $1-$4, then plot the group level with $5 (plot-second-level[-cerebellum])
+    run_glm "$1" "$2" "$3" "$4"
+    if [[ "$1" == default || "$1" == second-level ]]; then
+        run_glm "$5" "$2" "$3" "$4"
+    fi
+}
