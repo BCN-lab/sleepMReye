@@ -30,10 +30,10 @@ case "$1" in
         run_glm_and_plot "$COMMAND" eog_sleep.yml clean True plot-second-level
         run_glm_and_plot "$COMMAND" eog_sleep_cer.yml clean True plot-second-level-cerebellum
 
-        run_glm roi-lme original_sleep_atlas.yml clean False
-#        run_glm roi-lme original_sleep_atlas_eccen.yml clean False
-        run_glm roi-lme original_atlas.yml clean False
-#        run_glm roi-lme original_atlas_eccen.yml clean False
+        run_glm surf-roi original_sleep_atlas.yml clean False
+#        run_glm surf-roi original_sleep_atlas_eccen.yml clean False
+        run_glm surf-roi original_atlas.yml clean False
+#        run_glm surf-roi original_atlas_eccen.yml clean False
         ;;
     *)
         echo "Usage: $0 first|rest [command]" >&2

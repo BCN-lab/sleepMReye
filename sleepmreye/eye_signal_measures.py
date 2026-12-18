@@ -585,6 +585,202 @@ def permutation_test(
     return pd.DataFrame(rows)
 
 
+QUANTILES = (0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 0.95)
+FRACTION_ZERO = "fraction_zero"
+
+
+def quantile_differences(
+    blocks: list[Block],
+    first_state: str,
+    second_state: str,
+    quantiles: tuple[float, ...],
+) -> np.ndarray:
+    """
+    Each quantile of the first state minus the second's, then their difference in clamped (zero) volumes.
+
+    Parameters
+    ----------
+    blocks : list of (np.ndarray, str)
+        The participant's blocks of the two states.
+    first_state, second_state : str
+    quantiles : tuple of float
+
+    Returns
+    -------
+    np.ndarray
+        One value per quantile, then the difference in the fraction of zeros.
+    """
+    first_values = np.concatenate(
+        [block for block, label in blocks if label == first_state]
+    )
+    second_values = np.concatenate(
+        [block for block, label in blocks if label == second_state]
+    )
+    quantile_difference = np.quantile(first_values, quantiles) - np.quantile(
+        second_values, quantiles
+    )
+    zero_difference = np.mean(first_values == 0) - np.mean(second_values == 0)
+    return np.append(quantile_difference, zero_difference)
+
+
+def subject_quantile_test(
+    blocks: list[Block],
+    first_state: str,
+    second_state: str,
+    quantiles: tuple[float, ...],
+    n_permutations: int,
+    rng: np.random.Generator,
+) -> pd.DataFrame:
+    """
+    Pseudo z-scores of every quantile difference for one participant, from one set of block permutations.
+
+    The signed pseudo z tests a shift in one direction; the absolute one compares |difference| with the
+    shuffled |difference|, so like the Wasserstein distance it counts differences in either direction.
+
+    Parameters
+    ----------
+    blocks : list of (np.ndarray, str)
+        The participant's blocks.
+    first_state, second_state : str
+    quantiles : tuple of float
+    n_permutations : int
+    rng : np.random.Generator
+
+    Returns
+    -------
+    pd.DataFrame
+        One row per quantile and the zero fraction: statistic, observed, pseudo_z, absolute_pseudo_z.
+    """
+    pair_blocks = [
+        (block, label)
+        for block, label in blocks
+        if label in (first_state, second_state)
+    ]
+    null_differences = np.array(
+        [
+            quantile_differences(
+                blocks=permute_labels(blocks=pair_blocks, rng=rng),
+                first_state=first_state,
+                second_state=second_state,
+                quantiles=quantiles,
+            )
+            for _ in range(n_permutations)
+        ]
+    )
+    observed = quantile_differences(
+        blocks=pair_blocks,
+        first_state=first_state,
+        second_state=second_state,
+        quantiles=quantiles,
+    )
+    # A statistic that never varies under shuffling (e.g. a quantile that is always 0) gives NaN
+    with np.errstate(divide="ignore", invalid="ignore"):
+        pseudo_z = (observed - np.mean(null_differences, axis=0)) / np.std(
+            null_differences, axis=0
+        )
+        absolute_null = np.abs(null_differences)
+        absolute_pseudo_z = (
+            np.abs(observed) - np.mean(absolute_null, axis=0)
+        ) / np.std(absolute_null, axis=0)
+    statistics = [f"q{quantile:g}" for quantile in quantiles] + [FRACTION_ZERO]
+    return pd.DataFrame(
+        {
+            "statistic": statistics,
+            "observed": observed,
+            "pseudo_z": pseudo_z,
+            "absolute_pseudo_z": absolute_pseudo_z,
+        }
+    )
+
+
+def quantile_permutation_test(
+    subject_blocks: dict[str, list[Block]],
+    first_state: str,
+    second_state: str,
+    quantiles: tuple[float, ...],
+    n_permutations: int,
+    seed: int,
+    n_jobs: int = -1,
+) -> pd.DataFrame:
+    """
+    `subject_quantile_test` for every participant with both states, as `permutation_test`.
+
+    Parameters
+    ----------
+    subject_blocks : dict of str to list of (np.ndarray, str)
+        Output of `subject_blocks`.
+    first_state, second_state : str
+    quantiles : tuple of float
+    n_permutations : int
+    seed : int
+    n_jobs : int
+        Parallel workers (joblib); -1 uses all cores.
+
+    Returns
+    -------
+    pd.DataFrame
+        One row per participant and statistic: subject, statistic, observed, pseudo_z, absolute_pseudo_z.
+    """
+    subjects = [
+        subject
+        for subject, blocks in subject_blocks.items()
+        if {first_state, second_state} <= {label for _, label in blocks}
+    ]
+    subject_seeds = np.random.SeedSequence(seed).spawn(len(subjects))
+    results = Parallel(n_jobs=n_jobs)(
+        delayed(subject_quantile_test)(
+            blocks=subject_blocks[subject],
+            first_state=first_state,
+            second_state=second_state,
+            quantiles=quantiles,
+            n_permutations=n_permutations,
+            rng=np.random.default_rng(subject_seed),
+        )
+        for subject, subject_seed in zip(subjects, subject_seeds)
+    )
+    subject_dfs = []
+    for subject, subject_df in zip(subjects, results):
+        subject_df.insert(0, "subject", subject)
+        subject_dfs.append(subject_df)
+    return pd.concat(subject_dfs, ignore_index=True)
+
+
+def quantile_group_tests(quantile_df: pd.DataFrame) -> pd.DataFrame:
+    """
+    `group_tests` per statistic, on the signed and the absolute pseudo z-scores.
+
+    Parameters
+    ----------
+    quantile_df : pd.DataFrame
+        `quantile_permutation_test` outputs stacked with first_state and second_state columns.
+
+    Returns
+    -------
+    pd.DataFrame
+        One row per pair, statistic and kind (signed, absolute), with the `group_tests` columns.
+    """
+    test_dfs = []
+    for kind, pseudo_z_column in (
+        ("signed", "pseudo_z"),
+        ("absolute", "absolute_pseudo_z"),
+    ):
+        for statistic, statistic_df in quantile_df.groupby("statistic", sort=False):
+            kind_df = statistic_df[
+                ["first_state", "second_state", "observed", pseudo_z_column]
+            ]
+            kind_df = kind_df.rename(columns={pseudo_z_column: "pseudo_z"})
+            # A quantile that is 0 in both states for every participant has no test
+            if kind_df["pseudo_z"].notna().sum() == 0:
+                continue
+            if kind == "absolute":
+                kind_df = kind_df.assign(observed=kind_df["observed"].abs())
+            tests = group_tests(kind_df)
+            tests.insert(2, "statistic", statistic)
+            tests.insert(3, "kind", kind)
+            test_dfs.append(tests)
+    return pd.concat(test_dfs, ignore_index=True)
+
+
 def group_tests(subject_df: pd.DataFrame) -> pd.DataFrame:
     """
     Two-sided Wilcoxon signed-rank test of the pseudo z-scores per pair, uncorrected as in 2c.

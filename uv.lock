@@ -1902,8 +1902,8 @@ wheels = [
 
 [[package]]
 name = "mreyemove"
-version = "0.0.2"
-source = { git = "ssh://git@github.com/DeepMReye/MReyeMove.git?tag=v0.0.2#9587a31cf83371826dec7b578079989f6789aef0" }
+version = "0.0.3.dev2+g4e06b3ed9"
+source = { git = "ssh://git@github.com/DeepMReye/MReyeMove.git?tag=v0.0.2#4e06b3ed95f1ac99e124ddf84841a47cae92f3e1" }
 dependencies = [
     { name = "deepmreye" },
     { name = "fastparquet" },
