@@ -33,7 +33,9 @@ class ProjectPaths:
     figure_dir : Path
         Parent of every notebook's figure and table folder.
     submission_glm_dir : Path | None
-        GLM root of the submitted paper, only for the notebooks that compare against it.
+        GLM root of the submitted paper, only for the notebooks that compare against it (2e, 13, 13b, 13c).
+    fc_results_dir : Path | None
+        Output folder of mreyemove-fc-extract, only for notebook 3.
     """
 
     bids_dir: Path
@@ -41,6 +43,7 @@ class ProjectPaths:
     glm_dir: Path
     figure_dir: Path
     submission_glm_dir: Path | None = None
+    fc_results_dir: Path | None = None
 
 
 @cache
@@ -74,7 +77,7 @@ def figure_dir(notebook_name: str) -> Path:
     Parameters
     ----------
     notebook_name : str
-        Notebook file name without extension, e.g. "12_state_comparison".
+        Folder name under figure_dir, e.g. "12_state_comparison".
 
     Returns
     -------
@@ -86,11 +89,12 @@ def figure_dir(notebook_name: str) -> Path:
 
 
 def build_mrio(
+    qc_dir: Path,
     desc_add: str = "clean",
     load_signal: bool = False,
     load_eog: bool = False,
-    qc_dir: Path | None = None,
     glm_dir: Path | None = None,
+    mrio_class: type[SleepMRIO] = SleepMRIO,
     **mrio_kwargs,
 ) -> SleepMRIO:
     """
@@ -98,16 +102,18 @@ def build_mrio(
 
     Parameters
     ----------
+    qc_dir : Path
+        Folder for the run-inclusion log, so nothing is written into the GLM root.
     desc_add : str
         Eye-signal description ("clean", or "" for the unclean signal).
     load_signal : bool
         Read the eye-movement signal into the events.
     load_eog : bool
         Read the EOG signal into the events.
-    qc_dir : Path | None
-        Folder for the run-inclusion log; None keeps MReyeMove's default inside the GLM root.
     glm_dir : Path | None
         GLM root to read from; None uses paths.toml's glm_dir.
+    mrio_class : type[SleepMRIO]
+        SleepMRIO or a subclass of it.
     **mrio_kwargs
         Passed on to SleepMRIO (e.g. ignore_boundary_trs, subjects).
 
@@ -116,7 +122,7 @@ def build_mrio(
     SleepMRIO
     """
     paths = project_paths()
-    mrio = SleepMRIO(
+    mrio = mrio_class(
         bids_root=paths.glm_dir if glm_dir is None else glm_dir,
         data_dir=paths.fmriprep_dir,
         tr=TR,
@@ -126,7 +132,6 @@ def build_mrio(
         load_eog=load_eog,
         **mrio_kwargs,
     )
-    if qc_dir is not None:
-        qc_dir.mkdir(parents=True, exist_ok=True)
-        mrio.qc_logger.set_path(path=qc_dir, desc_add=desc_add)
+    qc_dir.mkdir(parents=True, exist_ok=True)
+    mrio.qc_logger.set_path(path=qc_dir, desc_add=desc_add)
     return mrio

@@ -1,10 +1,21 @@
 """Vectorised surface searchlight correlation (to be ported to MReyeMove after the revision)."""
 
+from pathlib import Path
+
 import numpy as np
-from scipy.sparse import csr_matrix
+from mreyemove.analysis.searchlight_correlation import (
+    build_fsaverage_neighborhoods,
+    build_neighbourhoods,
+)
+from scipy.sparse import csr_matrix, load_npz, save_npz
+from SUITPy import flatmap
 
 # Variances below this fraction of the sum of squares count as zero (constant patch)
 ZERO_VARIANCE_TOLERANCE = 1e-10
+# Searchlight sizes of the paper: geodesic radius on the cortical (fsaverage7) and cerebellar (SUIT) surfaces
+CORTEX_MESH = "fsaverage7"
+CORTEX_RADIUS_MM = 23
+CEREBELLUM_RADIUS_MM = 11
 
 
 def neighborhood_matrix(neighborhoods: list[np.ndarray]) -> csr_matrix:
@@ -95,3 +106,92 @@ def searchlight_correlation(
         variance_a[defined] * variance_b[defined]
     )
     return correlations
+
+
+def neighborhood_lists(neighborhoods: csr_matrix) -> list[np.ndarray]:
+    """
+    Neighbourhoods as per-vertex index arrays, the format MReyeMove's searchlight functions take.
+
+    Parameters
+    ----------
+    neighborhoods : csr_matrix
+        Neighbourhood indicator matrix from ``neighborhood_matrix``.
+
+    Returns
+    -------
+    list of np.ndarray
+        Vertex indices within the radius of each vertex.
+    """
+    return np.split(neighborhoods.indices, neighborhoods.indptr[1:-1])
+
+
+def cortex_neighborhoods(
+    cache_dir: Path, radius_mm: float = CORTEX_RADIUS_MM
+) -> dict[str, csr_matrix]:
+    """
+    Geodesic searchlight neighbourhoods of both fsaverage7 hemispheres, built once and cached.
+
+    Parameters
+    ----------
+    cache_dir : Path
+        Folder of the cached matrices.
+    radius_mm : float
+        Geodesic radius.
+
+    Returns
+    -------
+    dict of str to csr_matrix
+        "pial_left" and "pial_right" to their neighbourhood matrices.
+    """
+    cache_paths = {
+        pial_key: cache_dir
+        / f"space-{CORTEX_MESH}_hemi-{hemisphere}_radius-{radius_mm:g}mm_neighborhoods.npz"
+        for pial_key, hemisphere in (("pial_left", "L"), ("pial_right", "R"))
+    }
+    if not all(cache_path.exists() for cache_path in cache_paths.values()):
+        cache_dir.mkdir(parents=True, exist_ok=True)
+        hemisphere_lists = build_fsaverage_neighborhoods(
+            surf_mesh=CORTEX_MESH, radius_mm=radius_mm
+        )
+        for pial_key, cache_path in cache_paths.items():
+            save_npz(
+                cache_path,
+                neighborhood_matrix(neighborhoods=hemisphere_lists[pial_key]),
+            )
+    return {
+        pial_key: load_npz(cache_path) for pial_key, cache_path in cache_paths.items()
+    }
+
+
+def cerebellum_neighborhoods(
+    cache_dir: Path, radius_mm: float = CEREBELLUM_RADIUS_MM
+) -> csr_matrix:
+    """
+    Geodesic searchlight neighbourhoods of the SUIT cerebellar surface, built once and cached.
+
+    Parameters
+    ----------
+    cache_dir : Path
+        Folder of the cached matrix.
+    radius_mm : float
+        Geodesic radius.
+
+    Returns
+    -------
+    csr_matrix
+        Neighbourhood matrix of the SUITPy flatmap's pial surface.
+    """
+    cache_path = cache_dir / f"space-SUIT_radius-{radius_mm:g}mm_neighborhoods.npz"
+    if not cache_path.exists():
+        cache_dir.mkdir(parents=True, exist_ok=True)
+        suit_dir = Path(flatmap._base_dir)  # pylint: disable=protected-access
+        surface_path = suit_dir / "surfaces" / "PIAL_FSL.surf.gii"
+        save_npz(
+            cache_path,
+            neighborhood_matrix(
+                neighborhoods=build_neighbourhoods(
+                    surf_mesh=str(surface_path), radius_mm=radius_mm
+                )
+            ),
+        )
+    return load_npz(cache_path)
