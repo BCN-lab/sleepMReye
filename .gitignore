@@ -89,3 +89,5 @@ htmlcov/
 */figures/
 */outputs/
 .idea/
+# Machine-specific paths (template: paths.example.toml)
+paths.toml
