@@ -121,13 +121,21 @@ def interval_measure(eog_raw: mne.io.BaseRaw, measure: EogMeasure) -> np.ndarray
     Returns
     -------
     np.ndarray
-        Value k for the interval from volume k to volume k+1; one value fewer than there are volumes.
+        Value k for the interval from volume k to volume k+1; one value fewer than there are volumes,
+        or fewer still if the recording ends inside the last epochs.
+
+    Raises
+    ------
+    ValueError
+        If an epoch other than the last ones was dropped, which would misalign the values.
     """
-    if measure == EogMeasure.MEAN_DIFF:
-        epochs, _ = extract_TR_epochs(eog_raw, picks=["EOG"], annotation="R128", offset_fraction=0.0)
-        return np.abs(np.diff(epochs.get_data()[:, 0, :].mean(axis=1)))
-    epochs, _ = extract_TR_epochs(eog_raw, picks=["EOG"], annotation="R128", offset_fraction=0.5)
+    offset_fraction = 0.0 if measure == EogMeasure.MEAN_DIFF else 0.5
+    epochs, _ = extract_TR_epochs(eog_raw, picks=["EOG"], annotation="R128", offset_fraction=offset_fraction)
+    if not np.array_equal(epochs.selection, np.arange(len(epochs.selection))):
+        raise ValueError(f"Epochs dropped inside the recording: {sorted(set(range(len(epochs.drop_log))) - set(epochs.selection))}")
     epoch_data = epochs.get_data()[:, 0, :]
+    if measure == EogMeasure.MEAN_DIFF:
+        return np.abs(np.diff(epoch_data.mean(axis=1)))
     if measure == EogMeasure.WITHIN_SD:
         return epoch_data.std(axis=1)
     return np.abs(np.diff(epoch_data, axis=1)).sum(axis=1)
@@ -201,7 +209,8 @@ def run_subject(subject: str, mrio: MRIO, eeg_dir: Path, lowpass_hz: float | Non
 
         channel_raw = raw.copy().pick(["EOG"])
         epochs, button_taps = extract_TR_epochs(channel_raw, picks=['EOG'], annotation="R128", offset_fraction=0.0)
-        n_volumes = len(epochs)
+        # One drop-log entry per trigger, kept or not
+        n_volumes = len(epochs.drop_log)
 
         # Row k is the interval from volume k to volume k+1; the last volume has none
         run_df = pd.DataFrame(index=range(n_volumes))
@@ -210,10 +219,10 @@ def run_subject(subject: str, mrio: MRIO, eeg_dir: Path, lowpass_hz: float | Non
         run_df["TR"] = range(n_volumes)
         for measure in EogMeasure:
             values = interval_measure(eog_raw=channel_raw, measure=measure)
-            if len(values) != n_volumes - 1:
+            if len(values) > n_volumes - 1:
                 raise ValueError(f"sub-{subject} run-{run}: {len(values)} {measure} values for {n_volumes} volumes")
             run_df[str(measure)] = pd.Series(values)
-        run_df["button_tap_count"] = button_taps
+        run_df["button_tap_count"] = pd.Series(button_taps)
         run_dfs.append(run_df)
 
     return pd.concat(run_dfs, ignore_index=True)

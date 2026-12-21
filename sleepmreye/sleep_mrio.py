@@ -263,9 +263,14 @@ class SleepMRIO(MRIO):
                     (eog_data["subject"] == subject) & (eog_data["run"] == str(run))
                 ].reset_index(drop=True)
 
-                eog_run = eog_regressor(run_measures=eog_run_df, measure=self.eog_measure)
+                # Check if EOG is full per run
+                eog_complete = (
+                    len(eog_run_df) - 2 == len(run_tr_df)
+                    and eog_run_df[[str(measure) for measure in EogMeasure]].iloc[:-1].notna().all().all()
+                )
 
-                if len(eog_run) == len(run_tr_df):
+                if eog_complete:
+                    eog_run = eog_regressor(run_measures=eog_run_df, measure=self.eog_measure)
                     run_tr_df["button_tap_count"] = eog_run_df["button_tap_count"].to_numpy()[self.tr_slice()]
 
                     confounds = self.load_confounds(
@@ -288,13 +293,11 @@ class SleepMRIO(MRIO):
                         excluded=True,
                         stage="eeg",
                         desc_add=self.desc_add,
-                        eog_run_len=len(eog_run),
+                        eog_run_len=len(eog_run_df),
                     )
-                    logger.warning("EOG data not full for %s, %s (%d/%d). Skipping", subject, run, len(eog_run), len(run_tr_df))
+                    logger.warning("EOG data not full for %s, %s (%d rows/%d volumes). Skipping", subject, run, len(eog_run_df), len(run_tr_df))
                     eog_run = [np.nan for _ in range(len(run_tr_df))]
 
-                if len(eog_run) != len(run_tr_df):
-                    eog_run = [np.nan for _ in range(len(run_tr_df))]
                 run_tr_df["eog"] = eog_run
                 self.split_regressor(
                     run_df=run_tr_df,
