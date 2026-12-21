@@ -2,6 +2,7 @@
 
 import logging
 from enum import StrEnum
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -583,6 +584,68 @@ def permutation_test(
         row["pseudo_z"] = pseudo_z
         rows.append(row)
     return pd.DataFrame(rows)
+
+
+# Every cached permutation table holds all pairs, so the Wake/Sleep and stage figures share it
+STATE_PAIRS = [("W", "S"), ("W", "1"), ("W", "2"), ("1", "2")]
+
+
+def cached_permutation_tests(
+    path: Path,
+    subject_blocks: dict[str, list[Block]],
+    measures: list[Measure],
+    n_mads: float,
+    tr: float,
+    n_permutations: int,
+    seed: int,
+) -> pd.DataFrame:
+    """
+    `permutation_test` for every measure and pair in `STATE_PAIRS`, read from ``path`` if cached.
+
+    Parameters
+    ----------
+    path : Path
+        Cache TSV.
+    subject_blocks : dict of str to list of (np.ndarray, str)
+        Output of `subject_blocks`, with every state in `STATE_PAIRS` and `MAD_STATES`.
+    measures : list of Measure
+    n_mads : float
+    tr : float
+    n_permutations : int
+    seed : int
+
+    Returns
+    -------
+    pd.DataFrame
+        One row per measure, pair and participant: measure, first_state, second_state, subject,
+        observed, pseudo_z.
+    """
+    if path.exists():
+        return pd.read_csv(
+            path,
+            sep="\t",
+            dtype={"subject": str, "first_state": str, "second_state": str},
+        )
+    pair_dfs = []
+    for measure in measures:
+        for first_state, second_state in STATE_PAIRS:
+            pair_df = permutation_test(
+                subject_blocks=subject_blocks,
+                measure=measure,
+                first_state=first_state,
+                second_state=second_state,
+                n_mads=n_mads,
+                tr=tr,
+                n_permutations=n_permutations,
+                seed=seed,
+            )
+            pair_df.insert(0, "measure", str(measure))
+            pair_df.insert(1, "first_state", first_state)
+            pair_df.insert(2, "second_state", second_state)
+            pair_dfs.append(pair_df)
+    subject_df = pd.concat(pair_dfs, ignore_index=True)
+    subject_df.to_csv(path, sep="\t", index=False)
+    return subject_df
 
 
 QUANTILES = (0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 0.95)

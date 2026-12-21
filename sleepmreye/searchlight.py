@@ -3,6 +3,7 @@
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 from mreyemove.analysis.searchlight_correlation import (
     build_fsaverage_neighborhoods,
     build_neighbourhoods,
@@ -195,3 +196,46 @@ def cerebellum_neighborhoods(
             ),
         )
     return load_npz(cache_path)
+
+
+def positive_geometric_mean(values_x: np.ndarray, values_y: np.ndarray) -> np.ndarray:
+    """
+    Square root of the product of two correlations; NaN unless both are positive.
+
+    Parameters
+    ----------
+    values_x, values_y : np.ndarray
+
+    Returns
+    -------
+    np.ndarray
+    """
+    both_positive = (values_x > 0) & (values_y > 0)
+    return np.where(both_positive, np.sqrt(values_x * values_y), np.nan)
+
+
+def add_noise_ceiling_ratio(split_df: pd.DataFrame) -> pd.DataFrame:
+    """
+    Between-map r, its noise ceiling and their ratio per split-half split, as in Spearman's disattenuation.
+
+    Parameters
+    ----------
+    split_df : pd.DataFrame
+        One row per split (and scope) with between_r_a1_b2, between_r_a2_b1, reliability_a, reliability_b
+        (notebook 12's cache).
+
+    Returns
+    -------
+    pd.DataFrame
+        A copy with between_r, ceiling and between_over_ceiling added; 1 means the maps are as similar as their
+        reliability allows.
+    """
+    ratio_df = split_df.copy()
+    ratio_df["between_r"] = positive_geometric_mean(
+        values_x=ratio_df["between_r_a1_b2"], values_y=ratio_df["between_r_a2_b1"]
+    )
+    ratio_df["ceiling"] = positive_geometric_mean(
+        values_x=ratio_df["reliability_a"], values_y=ratio_df["reliability_b"]
+    )
+    ratio_df["between_over_ceiling"] = ratio_df["between_r"] / ratio_df["ceiling"]
+    return ratio_df
