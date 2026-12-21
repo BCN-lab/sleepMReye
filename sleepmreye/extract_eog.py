@@ -1,7 +1,10 @@
+"""Per-TR EOG measures from the gradient- and BCG-corrected EEG, cached as a TSV with a JSON sidecar."""
+
 import argparse
+import json
 import logging
+from enum import StrEnum
 from functools import partial
-from typing import Callable
 
 import mne
 import numpy as np
@@ -14,6 +17,16 @@ from mreyemove.cli.common_args import add_logger_args, add_io_args, build_mrio_f
 from mreyemove.data.mrio import MRIO
 
 logger = logging.getLogger(__name__)
+
+EOG_HIGHPASS_HZ = 0.1
+EOG_LOWPASS_HZ = 10.0
+
+
+class EogMeasure(StrEnum):
+    MEAN_DIFF = "mean_diff"
+    WITHIN_SD = "within_sd"
+    CUMULATIVE = "cumulative"
+
 
 
 def extract_eog(eeg_dir: Path, subject: str, run: str, subj_logger: ContextAdapter = None, l_filter: float = None, h_filter: float = None, ):
@@ -90,7 +103,79 @@ def extract_TR_epochs(
     return epochs, tap_counts
 
 
-def run_subject(subject: str, mrio: MRIO, eeg_dir: Path, aggregator: Callable, rectify: bool = False, log_level: int = logging.INFO, ):
+def interval_measure(eog_raw: mne.io.BaseRaw, measure: EogMeasure) -> np.ndarray:
+    """
+    EOG movement between the slice-time-corrected snapshots of consecutive volumes.
+
+    The snapshots sit mid-TR, so mean_diff differences the means of trigger-to-trigger epochs, while
+    within_sd and cumulative summarise epochs from mid-TR to mid-TR.
+
+    Parameters
+    ----------
+    eog_raw : mne.io.BaseRaw
+        Filtered EEG with the EOG channel and R128 annotations.
+    measure : EogMeasure
+        mean_diff (absolute change in mean position), within_sd (spread of position) or cumulative
+        (sum of absolute sample-to-sample changes, the path length).
+
+    Returns
+    -------
+    np.ndarray
+        Value k for the interval from volume k to volume k+1; one value fewer than there are volumes.
+    """
+    if measure == EogMeasure.MEAN_DIFF:
+        epochs, _ = extract_TR_epochs(eog_raw, picks=["EOG"], annotation="R128", offset_fraction=0.0)
+        return np.abs(np.diff(epochs.get_data()[:, 0, :].mean(axis=1)))
+    epochs, _ = extract_TR_epochs(eog_raw, picks=["EOG"], annotation="R128", offset_fraction=0.5)
+    epoch_data = epochs.get_data()[:, 0, :]
+    if measure == EogMeasure.WITHIN_SD:
+        return epoch_data.std(axis=1)
+    return np.abs(np.diff(epoch_data, axis=1)).sum(axis=1)
+
+
+def eog_regressor(run_measures: pd.DataFrame, measure: EogMeasure) -> np.ndarray:
+    """
+    One EOG value per volume, built like MReyeMove's between-volume change.
+
+    The last row has no following volume, so it is dropped; the half shift averages the intervals
+    before and after each volume.
+
+    Parameters
+    ----------
+    run_measures : pd.DataFrame
+        One run of the extracted measures, one row per volume.
+    measure : EogMeasure
+        Measure to build the regressor from.
+
+    Returns
+    -------
+    np.ndarray
+        Two values fewer than there are epochs.
+    """
+    interval_values = run_measures[str(measure)].to_numpy()[:-1]
+    return 0.5 * (interval_values[:-1] + interval_values[1:])
+
+
+def eog_measures_path(mreyemove_dir: Path, lowpass_hz: float | None) -> Path:
+    """
+    Cached per-TR EOG measures of every run.
+
+    Parameters
+    ----------
+    mreyemove_dir : Path
+        MReyeMove derivatives folder of the dataset.
+    lowpass_hz : float or None
+        Low-pass cutoff the measures were computed with; None for high-pass only.
+
+    Returns
+    -------
+    Path
+    """
+    lowpass_label = "none" if lowpass_hz is None else f"{lowpass_hz:g}hz"
+    return mreyemove_dir / "group" / "eeg" / f"task-sleep_desc-lowpass{lowpass_label}_eogmeasures.tsv"
+
+
+def run_subject(subject: str, mrio: MRIO, eeg_dir: Path, lowpass_hz: float | None, log_level: int = logging.INFO, ) -> pd.DataFrame:
     enable_logging(level=log_level)
     subj_logger = ContextAdapter(logging.getLogger(__name__), {"ctx": {}}).with_ctx(
         subj=subject
@@ -98,15 +183,11 @@ def run_subject(subject: str, mrio: MRIO, eeg_dir: Path, aggregator: Callable, r
 
     mne.set_log_level("WARNING")
 
-    signals = []
-    subjects = []
-    runs = []
-    TRs = []
-    taps = []
+    run_dfs = []
     subj_logger.info("Running subject %s ", subject)
 
     for _, run, _ in mrio.iter_run_events(subject=subject, run_exclusion=False):
-        raw = extract_eog(subject=subject, eeg_dir=eeg_dir, run=run, l_filter=0.1, subj_logger=subj_logger)
+        raw = extract_eog(subject=subject, eeg_dir=eeg_dir, run=run, l_filter=EOG_HIGHPASS_HZ, h_filter=lowpass_hz, subj_logger=subj_logger)
         if raw is None:
             mrio.qc_logger.log(
                 subject=subject,
@@ -120,55 +201,56 @@ def run_subject(subject: str, mrio: MRIO, eeg_dir: Path, aggregator: Callable, r
 
         channel_raw = raw.copy().pick(["EOG"])
         epochs, button_taps = extract_TR_epochs(channel_raw, picks=['EOG'], annotation="R128", offset_fraction=0.0)
+        n_volumes = len(epochs)
 
-        signal = []
-        for epoch in epochs:
-            if rectify:
-                epoch = np.abs(epoch)
-            signal.append(aggregator(epoch))
+        # Row k is the interval from volume k to volume k+1; the last volume has none
+        run_df = pd.DataFrame(index=range(n_volumes))
+        run_df["subject"] = subject
+        run_df["run"] = str(run)
+        run_df["TR"] = range(n_volumes)
+        for measure in EogMeasure:
+            values = interval_measure(eog_raw=channel_raw, measure=measure)
+            if len(values) != n_volumes - 1:
+                raise ValueError(f"sub-{subject} run-{run}: {len(values)} {measure} values for {n_volumes} volumes")
+            run_df[str(measure)] = pd.Series(values)
+        run_df["button_tap_count"] = button_taps
+        run_dfs.append(run_df)
 
-        if len(signal) != len(button_taps):
-            subj_logger.warning("Tap shape (%s) is inconsistent with number of TRs (%s)", button_taps.shape, len(signal))
-
-        signals.extend(signal)
-        taps.extend(button_taps)
-        TRs.extend(range(0, len(signal)))
-        subjects.extend([subject for _ in range(len(signal))])
-        runs.extend([run for _ in range(len(signal))])
-
-    if len(signals) != len(taps):
-        subj_logger.warning("Tap array len (%s) is inconsistent with signal len (%s)", len(taps), len(signals))
-
-    df = pd.DataFrame({
-        "subject": subjects,
-        "run": runs,
-        "TR": TRs,
-        "signal": signals,
-        "button_tap_count": taps,
-    })
-    return df
+    return pd.concat(run_dfs, ignore_index=True)
 
 
-def main(mrio: MRIO, eeg_dir: Path, rectify: bool, aggregator: Callable):
+def main(mrio: MRIO, eeg_dir: Path, lowpass_hz: float | None):
     subjects = mrio.subjects
-    logger.info("Running EOG extractor for all subjects with rectify = %s", rectify)
+    logger.info("Running EOG extractor for all subjects with low-pass = %s Hz", lowpass_hz)
 
     mrio_qc_path = eeg_dir / "qc"
     mrio_qc_path.mkdir(parents=True, exist_ok=True)
     mrio.qc_logger.set_path(mrio_qc_path, desc_add="eeg_extraction")
     logger.debug(mrio.qc_logger.path)
 
-    run_func = partial(run_subject, eeg_dir=eeg_dir, mrio=mrio, rectify=rectify, aggregator=aggregator)
+    run_func = partial(run_subject, eeg_dir=eeg_dir, mrio=mrio, lowpass_hz=lowpass_hz)
     results = Parallel(n_jobs=6)(delayed(run_func)(subject) for subject in subjects)
-    _df = pd.concat(results, ignore_index=True)
-    file_name = "rectify_" if rectify else ""
-    file_name += f"{aggregator.__name__}_eog_reg.p"
+    measures_df = pd.concat(results, ignore_index=True)
 
-    result_dir = mrio.mreyemove_dir / 'group' / 'eeg'
-    result_dir.mkdir(parents=True, exist_ok=True)
-    path = result_dir / file_name
+    path = eog_measures_path(mreyemove_dir=mrio.mreyemove_dir, lowpass_hz=lowpass_hz)
+    path.parent.mkdir(parents=True, exist_ok=True)
     logger.info("Saving to %s", path)
-    _df.to_pickle(path)
+    measures_df.to_csv(path, sep="\t", index=False)
+    sidecar = {
+        "Description": "EOG movement between consecutive volumes, from the gradient- and BCG-corrected EEG",
+        "Task": "sleep",
+        "HighPassHz": EOG_HIGHPASS_HZ,
+        "LowPassHz": lowpass_hz,
+        "Columns": {
+            "TR": "Volume k; each row is the interval from volume k to volume k+1, NaN for the last",
+            "mean_diff": "Absolute change in mean EOG from trigger epoch k to trigger epoch k+1 (V)",
+            "within_sd": "SD of the EOG from trigger k + 0.5 TR to trigger k + 1.5 TR (V)",
+            "cumulative": "Sum of absolute sample-to-sample EOG changes"
+                          " from trigger k + 0.5 TR to trigger k + 1.5 TR (V)",
+            "button_tap_count": "Button taps from trigger k to trigger k+1",
+        },
+    }
+    path.with_suffix(".json").write_text(json.dumps(sidecar, indent=2))
 
 
 def cli_main():
@@ -177,15 +259,16 @@ def cli_main():
     )
 
     parser.add_argument(
-        "--rectify",
-        help="Rectify the signal",
-        action=argparse.BooleanOptionalAction,
+        "--lowpass",
+        help="Low-pass cutoff in Hz",
+        type=float,
+        default=EOG_LOWPASS_HZ,
     )
 
     parser.add_argument(
-        "--aggregator",
-        help="numpy function used to aggregate EOG signal within a TR (mean|median|max)",
-        required=True,
+        "--no-lowpass",
+        help="High-pass only, for comparison with the low-passed measures",
+        action="store_true",
     )
 
     parser.add_argument(
@@ -209,12 +292,9 @@ def cli_main():
 
     mrio = build_mrio_from_args(args)
 
-    if not hasattr(np, args.aggregator):
-        raise argparse.ArgumentTypeError(f"Aggregator must be a numpy function")
-    agg = getattr(np, args.aggregator)
-
     eeg_dir = mrio.bids_root / "derivatives" / args.eeg_derivatives
     if not eeg_dir.exists():
         raise ValueError(f"Could not find EEG directory {eeg_dir}")
 
-    main(mrio=mrio, eeg_dir=eeg_dir, rectify=args.rectify, aggregator=agg)
+    lowpass_hz = None if args.no_lowpass else args.lowpass
+    main(mrio=mrio, eeg_dir=eeg_dir, lowpass_hz=lowpass_hz)

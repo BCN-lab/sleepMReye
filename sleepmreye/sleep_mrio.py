@@ -9,6 +9,8 @@ from mreyemove.constants import COMMON_CONFOUNDS
 from mreyemove.data.mrio import MRIO
 from mreyemove.qc_logging import RunQCLogger
 
+from sleepmreye.extract_eog import EOG_LOWPASS_HZ, EogMeasure, eog_measures_path, eog_regressor
+
 logger = logging.getLogger(__name__)
 
 
@@ -18,8 +20,16 @@ class SleepMRIO(MRIO):
     MASK_COLS = ["W", "1", "2", "S"]
     FD_THRESHOLD = 0.5
 
-    def __init__(self, load_eog: bool = True, **kwargs):
+    def __init__(
+        self,
+        load_eog: bool = True,
+        eog_measure: EogMeasure = EogMeasure.MEAN_DIFF,
+        eog_lowpass_hz: float | None = EOG_LOWPASS_HZ,
+        **kwargs,
+    ):
         self.load_eog = load_eog
+        self.eog_measure = EogMeasure(eog_measure)
+        self.eog_lowpass_hz = eog_lowpass_hz
 
         super().__init__(**kwargs)
 
@@ -253,11 +263,7 @@ class SleepMRIO(MRIO):
                     (eog_data["subject"] == subject) & (eog_data["run"] == str(run))
                 ].reset_index(drop=True)
 
-                eog_run = eog_run_df["signal"].to_numpy()
-
-                # Take diff and half shift so equivalent to mreyemove
-                eog_run = np.abs(np.diff(eog_run))
-                eog_run = 0.5 * (eog_run[:-1] + eog_run[1:])
+                eog_run = eog_regressor(run_measures=eog_run_df, measure=self.eog_measure)
 
                 if len(eog_run) == len(run_tr_df):
                     run_tr_df["button_tap_count"] = eog_run_df["button_tap_count"].to_numpy()[self.tr_slice()]
@@ -301,12 +307,14 @@ class SleepMRIO(MRIO):
         tr_events = pd.concat(tr_dfs, ignore_index=True)
         return tr_events
 
-    def load_eog_df(self, rectify: bool = False, aggr: str = "mean") -> pd.DataFrame:
-        dir = self.mreyemove_dir / "group" / "eeg"
-        fname = ""
-        if rectify:
-            fname = "rectify_"
-        fname = f"{fname}{aggr}_eog_reg.p"
+    def load_eog_df(self) -> pd.DataFrame:
+        """
+        Per-TR EOG measures of every run, at the dataset's EOG low-pass.
 
-        df = pd.read_pickle(dir / fname)
-        return df
+        Returns
+        -------
+        pd.DataFrame
+            Output of sleepmreye-extract-eog.
+        """
+        path = eog_measures_path(mreyemove_dir=self.mreyemove_dir, lowpass_hz=self.eog_lowpass_hz)
+        return pd.read_csv(path, sep="\t", dtype={"subject": str, "run": str})
