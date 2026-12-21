@@ -22,7 +22,7 @@ EOG_HIGHPASS_HZ = 0.1
 EOG_LOWPASS_HZ = 10.0
 
 
-class EogMeasure(StrEnum):
+class EOGMeasure(StrEnum):
     MEAN_DIFF = "mean_diff"
     WITHIN_SD = "within_sd"
     CUMULATIVE = "cumulative"
@@ -103,7 +103,7 @@ def extract_TR_epochs(
     return epochs, tap_counts
 
 
-def interval_measure(eog_raw: mne.io.BaseRaw, measure: EogMeasure) -> np.ndarray:
+def interval_measure(eog_raw: mne.io.BaseRaw, measure: EOGMeasure) -> np.ndarray:
     """
     EOG movement between the slice-time-corrected snapshots of consecutive volumes.
 
@@ -114,7 +114,7 @@ def interval_measure(eog_raw: mne.io.BaseRaw, measure: EogMeasure) -> np.ndarray
     ----------
     eog_raw : mne.io.BaseRaw
         Filtered EEG with the EOG channel and R128 annotations.
-    measure : EogMeasure
+    measure : EOGMeasure
         mean_diff (absolute change in mean position), within_sd (spread of position) or cumulative
         (sum of absolute sample-to-sample changes, the path length).
 
@@ -129,19 +129,19 @@ def interval_measure(eog_raw: mne.io.BaseRaw, measure: EogMeasure) -> np.ndarray
     ValueError
         If an epoch other than the last ones was dropped, which would misalign the values.
     """
-    offset_fraction = 0.0 if measure == EogMeasure.MEAN_DIFF else 0.5
+    offset_fraction = 0.0 if measure == EOGMeasure.MEAN_DIFF else 0.5
     epochs, _ = extract_TR_epochs(eog_raw, picks=["EOG"], annotation="R128", offset_fraction=offset_fraction)
     if not np.array_equal(epochs.selection, np.arange(len(epochs.selection))):
         raise ValueError(f"Epochs dropped inside the recording: {sorted(set(range(len(epochs.drop_log))) - set(epochs.selection))}")
     epoch_data = epochs.get_data()[:, 0, :]
-    if measure == EogMeasure.MEAN_DIFF:
+    if measure == EOGMeasure.MEAN_DIFF:
         return np.abs(np.diff(epoch_data.mean(axis=1)))
-    if measure == EogMeasure.WITHIN_SD:
+    if measure == EOGMeasure.WITHIN_SD:
         return epoch_data.std(axis=1)
     return np.abs(np.diff(epoch_data, axis=1)).sum(axis=1)
 
 
-def eog_regressor(run_measures: pd.DataFrame, measure: EogMeasure) -> np.ndarray:
+def eog_regressor(run_measures: pd.DataFrame, measure: EOGMeasure) -> np.ndarray:
     """
     One EOG value per volume, built like MReyeMove's between-volume change.
 
@@ -152,7 +152,7 @@ def eog_regressor(run_measures: pd.DataFrame, measure: EogMeasure) -> np.ndarray
     ----------
     run_measures : pd.DataFrame
         One run of the extracted measures, one row per volume.
-    measure : EogMeasure
+    measure : EOGMeasure
         Measure to build the regressor from.
 
     Returns
@@ -217,7 +217,7 @@ def run_subject(subject: str, mrio: MRIO, eeg_dir: Path, lowpass_hz: float | Non
         run_df["subject"] = subject
         run_df["run"] = str(run)
         run_df["TR"] = range(n_volumes)
-        for measure in EogMeasure:
+        for measure in EOGMeasure:
             values = interval_measure(eog_raw=channel_raw, measure=measure)
             if len(values) > n_volumes - 1:
                 raise ValueError(f"sub-{subject} run-{run}: {len(values)} {measure} values for {n_volumes} volumes")

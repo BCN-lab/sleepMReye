@@ -9,7 +9,7 @@ from mreyemove.constants import COMMON_CONFOUNDS
 from mreyemove.data.mrio import MRIO
 from mreyemove.qc_logging import RunQCLogger
 
-from sleepmreye.extract_eog import EOG_LOWPASS_HZ, EogMeasure, eog_measures_path, eog_regressor
+from sleepmreye.extract_eog import EOG_LOWPASS_HZ, EOGMeasure, eog_measures_path, eog_regressor
 
 logger = logging.getLogger(__name__)
 
@@ -23,12 +23,12 @@ class SleepMRIO(MRIO):
     def __init__(
         self,
         load_eog: bool = True,
-        eog_measure: EogMeasure = EogMeasure.MEAN_DIFF,
+        eog_measure: EOGMeasure = EOGMeasure.MEAN_DIFF,
         eog_lowpass_hz: float | None = EOG_LOWPASS_HZ,
         **kwargs,
     ):
         self.load_eog = load_eog
-        self.eog_measure = EogMeasure(eog_measure)
+        self.eog_measure = EOGMeasure(eog_measure)
         self.eog_lowpass_hz = eog_lowpass_hz
 
         super().__init__(**kwargs)
@@ -266,7 +266,7 @@ class SleepMRIO(MRIO):
                 # Check if EOG is full per run
                 eog_complete = (
                     len(eog_run_df) - 2 == len(run_tr_df)
-                    and eog_run_df[[str(measure) for measure in EogMeasure]].iloc[:-1].notna().all().all()
+                    and eog_run_df[[str(measure) for measure in EOGMeasure]].iloc[:-1].notna().all().all()
                 )
 
                 if eog_complete:
