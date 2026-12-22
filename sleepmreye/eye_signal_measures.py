@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from joblib import Parallel, delayed
-from scipy.stats import median_abs_deviation, wasserstein_distance, wilcoxon
+from scipy.stats import false_discovery_control, median_abs_deviation, wasserstein_distance, wilcoxon
 
 from sleepmreye.sleep_mrio import SleepMRIO
 
@@ -874,3 +874,79 @@ def group_tests(subject_df: pd.DataFrame) -> pd.DataFrame:
         row["p"] = result.pvalue
         rows.append(row)
     return pd.DataFrame(rows)
+
+
+def state_tests(
+    results_dir: Path,
+    desc_add: str,
+    subject_blocks: dict[str, list[Block]],
+    tr: float,
+    n_permutations: int,
+    seed: int,
+    fraction_n_mads: float = 1,
+    event_n_mads: float = 5,
+) -> pd.DataFrame:
+    """
+    `group_tests` of every measure and pair in `STATE_PAIRS`, Benjamini-Hochberg across the measures of each pair.
+
+    The per-participant tests come from the caches 2c and 9 share (computed and cached if missing), so every
+    notebook corrects over the same family.
+
+    Parameters
+    ----------
+    results_dir : Path
+        Directory of the cached per-participant tables.
+    desc_add : str
+        Description of the GLM the signal belongs to, as in the cache names.
+    subject_blocks : dict of str to list of (np.ndarray, str)
+        Output of `subject_blocks`, with every state in `STATE_PAIRS` and `MAD_STATES`.
+    tr : float
+    n_permutations : int
+    seed : int
+    fraction_n_mads : float
+        Threshold of `Measure.FRACTION_ABOVE_MAD`.
+    event_n_mads : float
+        Threshold of the event measures (k), detected without an envelope.
+
+    Returns
+    -------
+    pd.DataFrame
+        One row per measure and pair: the `group_tests` columns after measure, and p_fdr.
+    """
+    permutation_name = f"nperm-{n_permutations}_seed-{seed}"
+    # Cache name, measures and MAD multiple of each cached table (n_mads is unused by the amplitude measures and MAD)
+    measure_groups = [
+        (f"{permutation_name}_amplitude", [Measure.WASSERSTEIN, Measure.MEDIAN], 1),
+        (f"{permutation_name}_statemad", [Measure.MAD], 1),
+        (
+            f"nmads-{fraction_n_mads:g}_{permutation_name}_madfractionabove",
+            [Measure.FRACTION_ABOVE_MAD],
+            fraction_n_mads,
+        ),
+        (
+            f"envelope-1_nmads-{event_n_mads:g}_{permutation_name}_events",
+            [Measure.EVENT_RATE, Measure.EVENT_DURATION],
+            event_n_mads,
+        ),
+    ]
+    test_dfs = []
+    for cache_name, measures, n_mads in measure_groups:
+        subject_df = cached_permutation_tests(
+            path=results_dir / f"desc-{desc_add}_{cache_name}_subjectz.tsv",
+            subject_blocks=subject_blocks,
+            measures=measures,
+            n_mads=n_mads,
+            tr=tr,
+            n_permutations=n_permutations,
+            seed=seed,
+        )
+        # 9b's fraction cache predates the measure column
+        if "measure" not in subject_df.columns:
+            subject_df.insert(0, "measure", str(measures[0]))
+        for measure, measure_df in subject_df.groupby("measure", sort=False):
+            measure_tests = group_tests(measure_df)
+            measure_tests.insert(0, "measure", measure)
+            test_dfs.append(measure_tests)
+    tests = pd.concat(test_dfs, ignore_index=True)
+    tests["p_fdr"] = tests.groupby(["first_state", "second_state"])["p"].transform(false_discovery_control)
+    return tests
